@@ -1,7 +1,7 @@
 const express = require("express");
 const app = express();
 const cors = require("cors");
-const { MongoClient, ServerApiVersion } = require("mongodb");
+const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 require("dotenv").config();
 
 app.use(cors());
@@ -28,9 +28,36 @@ async function run() {
     await client.connect();
 
     const dataBase = client.db("pawmartDB");
+    const productsAndPetCollection = dataBase.collection(
+      "productsAndPetsCollection",
+    );
 
     app.get("/", (req, res) => {
       res.send("Server is running fine");
+    });
+
+    app.post("/listings", async (req, res) => {
+      const newItem = req.body;
+      console.log("after hiting api", newItem);
+      const result = await productsAndPetCollection.insertOne(newItem);
+      res.send(result);
+    });
+
+    app.delete("/listings/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await productsAndPetCollection.deleteOne(query);
+      res.send(result);
+    });
+
+    app.get("/myListings", async (req, res) => {
+      const email = req.query.email;
+      const query = {};
+      if (email) {
+        query.email = email;
+      }
+      const result = await productsAndPetCollection.find(query).toArray();
+      res.send(result);
     });
 
     // Send a ping to confirm a successful connection
